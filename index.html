@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Sites | 制作サイト一覧</title>
+  <meta name="description" content="これまでに制作したWebサイト・Webアプリのまとめページです。">
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --text: #1a1f29;
+      --muted: #5a6577;
+      --border: #dfe4ec;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --tag-bg: #eef2ff;
+      --tag-text: #3730a3;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --tag-bg: #1e3a5f;
+        --tag-text: #bfdbfe;
+        --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 40px 0 32px;
+    }
+
+    .site-title {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .site-description {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .controls {
+      margin: 28px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      max-width: 400px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      color: var(--text);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .filter-btn.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    main {
+      flex: 1;
+      padding-bottom: 48px;
+    }
+
+    .count-text {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+    }
+
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: var(--tag-bg);
+      color: var(--tag-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      object-fit: cover;
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .card-category {
+      background-color: var(--tag-bg);
+      color: var(--tag-text);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .card-description {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      flex: 1;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tag {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .btn {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background-color: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    footer {
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 20px 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 28px 0 24px;
+      }
+
+      .site-title {
+        font-size: 1.5rem;
+      }
+
+      .controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .search-input {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1 class="site-title">My Sites</h1>
+      <p class="site-description">これまでに制作したWebサイト・ツールのまとめページです。</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls" aria-label="検索と絞り込み">
+      <input
+        type="search"
+        id="searchInput"
+        class="search-input"
+        placeholder="サイト名・説明・タグで検索..."
+        aria-label="サイトを検索"
+      >
+      <div id="filterGroup" class="filter-group" role="group" aria-label="カテゴリ絞り込み"></div>
+    </section>
+
+    <p id="countText" class="count-text" aria-live="polite"></p>
+    <section id="siteGrid" class="grid" aria-label="サイト一覧"></section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>&copy; <span id="currentYear"></span> Your Name</p>
+    </div>
+  </footer>
+
+  <script>
+    // ここに自分のサイト情報を追加・編集してください
+    const SITES = [
+      {
+        title: "サンプルサイト 1",
+        description: "サイトの概要をここに記入します。どんな目的で作ったか、どんな機能があるかなど。",
+        category: "Webアプリ",
+        tags: ["HTML", "CSS", "JavaScript"],
+        url: "https://example.com/site1",
+        repoUrl: "https://github.com/username/repo1",
+        thumbnail: "",
+        updatedAt: "2026-12-01"
+      },
+      {
+        title: "サンプルサイト 2",
+        description: "シンプルな静的ページやツール系のサンプル項目です。サムネイル画像がない場合は文字が表示されます。",
+        category: "ツール",
+        tags: ["Utility", "GitHub Pages"],
+        url: "https://example.com/site2",
+        repoUrl: "https://github.com/username/repo2",
+        thumbnail: "",
+        updatedAt: "2026-11-15"
+      },
+      {
+        title: "サンプルサイト 3",
+        description: "GitHubリポジトリのリンクがない場合は、サイトを開くボタンのみが表示されます。",
+        category: "その他",
+        tags: ["Design", "Static"],
+        url: "https://example.com/site3",
+        repoUrl: "",
+        thumbnail: "",
+        updatedAt: "2026-10-20"
+      }
+    ];
+
+    const state = {
+      query: "",
+      category: "すべて"
+    };
+
+    const searchInput = document.getElementById("searchInput");
+    const filterGroup = document.getElementById("filterGroup");
+    const countText = document.getElementById("countText");
+    const siteGrid = document.getElementById("siteGrid");
+    const currentYear = document.getElementById("currentYear");
+
+    function getCategories() {
+      const unique = new Set(SITES.map((site) => site.category).filter(Boolean));
+      return ["すべて", ...unique];
+    }
+
+    function renderFilters() {
+      filterGroup.innerHTML = "";
+      const categories = getCategories();
+
+      categories.forEach((category) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "filter-btn" + (state.category === category ? " active" : "");
+        button.textContent = category;
+        button.addEventListener("click", () => {
+          state.category = category;
+          renderFilters();
+          renderSites();
+        });
+        filterGroup.appendChild(button);
+      });
+    }
+
+    function getFilteredSites() {
+      const normalizedQuery = state.query.trim().toLowerCase();
+
+      return SITES.filter((site) => {
+        const matchesCategory = state.category === "すべて" || site.category === state.category;
+        if (!matchesCategory) {
+          return false;
+        }
+
+        if (!normalizedQuery) {
+          return true;
+        }
+
+        const searchable = [
+          site.title,
+          site.description,
+          site.category,
+          ...(site.tags || [])
+        ]
+          .join(" ")
+          .toLowerCase();
+
+        return searchable.includes(normalizedQuery);
+      });
+    }
+
+    function createCard(site) {
+      const article = document.createElement("article");
+      article.className = "card";
+
+      if (site.thumbnail) {
+        const img = document.createElement("img");
+        img.className = "card-thumb";
+        img.src = site.thumbnail;
+        img.alt = `${site.title} のサムネイル`;
+        img.loading = "lazy";
+        article.appendChild(img);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.className = "card-thumb";
+        placeholder.textContent = site.title;
+        article.appendChild(placeholder);
+      }
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+
+      const category = document.createElement("span");
+      category.className = "card-category";
+      category.textContent = site.category || "未分類";
+      meta.appendChild(category);
+
+      if (site.updatedAt) {
+        const date = document.createElement("time");
+        date.dateTime = site.updatedAt;
+        date.textContent = `更新: ${site.updatedAt}`;
+        meta.appendChild(date);
+      }
+
+      body.appendChild(meta);
+
+      const title = document.createElement("h2");
+      title.className = "card-title";
+      title.textContent = site.title;
+      body.appendChild(title);
+
+      const description = document.createElement("p");
+      description.className = "card-description";
+      description.textContent = site.description;
+      body.appendChild(description);
+
+      if (Array.isArray(site.tags) && site.tags.length > 0) {
+        const tagList = document.createElement("div");
+        tagList.className = "tag-list";
+
+        site.tags.forEach((tagText) => {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = `#${tagText}`;
+          tagList.appendChild(tag);
+        });
+
+        body.appendChild(tagList);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "card-actions";
+
+      if (site.url) {
+        const liveLink = document.createElement("a");
+        liveLink.className = "btn btn-primary";
+        liveLink.href = site.url;
+        liveLink.target = "_blank";
+        liveLink.rel = "noopener noreferrer";
+        liveLink.textContent = "サイトを開く";
+        actions.appendChild(liveLink);
+      }
+
+      if (site.repoUrl) {
+        const repoLink = document.createElement("a");
+        repoLink.className = "btn btn-secondary";
+        repoLink.href = site.repoUrl;
+        repoLink.target = "_blank";
+        repoLink.rel = "noopener noreferrer";
+        repoLink.textContent = "GitHub";
+        actions.appendChild(repoLink);
+      }
+
+      body.appendChild(actions);
+      article.appendChild(body);
+      return article;
+    }
+
+    function renderSites() {
+      const filtered = getFilteredSites();
+      siteGrid.innerHTML = "";
+      countText.textContent = `${filtered.length} 件のサイトを表示中`;
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "条件に一致するサイトが見つかりませんでした。";
+        siteGrid.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((site) => {
+        siteGrid.appendChild(createCard(site));
+      });
+    }
+
+    searchInput.addEventListener("input", (event) => {
+      state.query = event.target.value;
+      renderSites();
+    });
+
+    currentYear.textContent = String(new Date().getFullYear());
+    renderFilters();
+    renderSites();
+  </script>
+</body>
+</html>
