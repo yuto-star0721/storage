@@ -16,6 +16,9 @@
       --accent-hover: #1d4ed8;
       --tag-bg: #eef2ff;
       --tag-text: #3730a3;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --warn-border: #fcd34d;
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
       --radius: 12px;
     }
@@ -31,6 +34,9 @@
         --accent-hover: #60a5fa;
         --tag-bg: #1e3a5f;
         --tag-text: #bfdbfe;
+        --warn-bg: #451a03;
+        --warn-text: #fde68a;
+        --warn-border: #b45309;
         --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
       }
     }
@@ -134,6 +140,21 @@
       padding-bottom: 48px;
     }
 
+    .notice {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      color: var(--warn-text);
+      background-color: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 8px;
+    }
+
+    .notice.show {
+      display: block;
+    }
+
     .count-text {
       font-size: 0.88rem;
       color: var(--muted);
@@ -172,6 +193,9 @@
       font-size: 0.9rem;
       font-weight: 600;
       object-fit: cover;
+      padding: 12px;
+      text-align: center;
+      word-break: break-word;
     }
 
     .card-body {
@@ -203,6 +227,7 @@
       font-size: 1.15rem;
       font-weight: 700;
       margin-bottom: 8px;
+      word-break: break-word;
     }
 
     .card-description {
@@ -210,6 +235,7 @@
       color: var(--muted);
       margin-bottom: 14px;
       flex: 1;
+      word-break: break-word;
     }
 
     .tag-list {
@@ -316,13 +342,14 @@
         type="search"
         id="searchInput"
         class="search-input"
-        placeholder="サイト名・説明・タグで検索..."
+        placeholder="サイト名・説明・URL・タグで検索..."
         aria-label="サイトを検索"
       >
-      <div id="filterGroup" class="filter-group" role="group" aria-label="カテゴリ絞り込み"></div>
+      <div id="filterGroup" class="filter-group" role="group" aria-label="用途絞り込み"></div>
     </section>
 
-    <p id="countText" class="count-text" aria-live="polite"></p>
+    <div id="warningNotice" class="notice" role="alert"></div>
+    <p id="countText" class="count-text" aria-live="polite">読み込み中...</p>
     <section id="siteGrid" class="grid" aria-label="サイト一覧"></section>
   </main>
 
@@ -333,39 +360,13 @@
   </footer>
 
   <script>
-    // ここに自分のサイト情報を追加・編集してください
-    const SITES = [
-      {
-        title: "サンプルサイト 1",
-        description: "サイトの概要をここに記入します。どんな目的で作ったか、どんな機能があるかなど。",
-        category: "Webアプリ",
-        tags: ["HTML", "CSS", "JavaScript"],
-        url: "https://example.com/site1",
-        repoUrl: "https://github.com/username/repo1",
-        thumbnail: "",
-        updatedAt: "2026-12-01"
-      },
-      {
-        title: "サンプルサイト 2",
-        description: "シンプルな静的ページやツール系のサンプル項目です。サムネイル画像がない場合は文字が表示されます。",
-        category: "ツール",
-        tags: ["Utility", "GitHub Pages"],
-        url: "https://example.com/site2",
-        repoUrl: "https://github.com/username/repo2",
-        thumbnail: "",
-        updatedAt: "2026-11-15"
-      },
-      {
-        title: "サンプルサイト 3",
-        description: "GitHubリポジトリのリンクがない場合は、サイトを開くボタンのみが表示されます。",
-        category: "その他",
-        tags: ["Design", "Static"],
-        url: "https://example.com/site3",
-        repoUrl: "",
-        thumbnail: "",
-        updatedAt: "2026-10-20"
-      }
-    ];
+    // ルート直下の site01.json, site02.json ... を連番で自動探索します
+    const SITE_FILE_PREFIX = "site";
+    const SITE_FILE_EXT = ".json";
+    const SITE_INDEX_PAD = 2; // 01, 02, ...
+    const MAX_SITE_INDEX = 100;
+
+    let sites = [];
 
     const state = {
       query: "",
@@ -374,18 +375,133 @@
 
     const searchInput = document.getElementById("searchInput");
     const filterGroup = document.getElementById("filterGroup");
+    const warningNotice = document.getElementById("warningNotice");
     const countText = document.getElementById("countText");
     const siteGrid = document.getElementById("siteGrid");
     const currentYear = document.getElementById("currentYear");
 
+    function buildSiteFileName(index) {
+      const padded = String(index).padStart(SITE_INDEX_PAD, "0");
+      return `${SITE_FILE_PREFIX}${padded}${SITE_FILE_EXT}`;
+    }
+
+    function deriveTitleFromUrl(url, fallbackName) {
+      if (!url) {
+        return fallbackName;
+      }
+      try {
+        const parsed = new URL(url, window.location.href);
+        const path = parsed.pathname.replace(/\/+$/, "");
+        if (path && path !== "/") {
+          const lastSegment = path.split("/").filter(Boolean).pop();
+          return decodeURIComponent(lastSegment || parsed.hostname);
+        }
+        return parsed.hostname;
+      } catch {
+        return fallbackName;
+      }
+    }
+
+    function normalizeSiteData(raw, fileName) {
+      if (!raw || typeof raw !== "object") {
+        throw new Error("JSONの形式がオブジェクトではありません");
+      }
+
+      const fallbackName = fileName.replace(/\.json$/i, "");
+      const url = typeof raw.url === "string" ? raw.url.trim() : "";
+      const purpose =
+        typeof raw.purpose === "string" && raw.purpose.trim()
+          ? raw.purpose.trim()
+          : typeof raw.category === "string" && raw.category.trim()
+            ? raw.category.trim()
+            : "未分類";
+      const title =
+        typeof raw.title === "string" && raw.title.trim()
+          ? raw.title.trim()
+          : deriveTitleFromUrl(url, fallbackName);
+      const description =
+        typeof raw.description === "string" && raw.description.trim()
+          ? raw.description.trim()
+          : url;
+      const tags = Array.isArray(raw.tags)
+        ? raw.tags.map((tag) => String(tag).trim()).filter(Boolean)
+        : [];
+
+      return {
+        fileName,
+        title,
+        description,
+        category: purpose,
+        tags,
+        url,
+        repoUrl: typeof raw.repoUrl === "string" ? raw.repoUrl.trim() : "",
+        thumbnail: typeof raw.thumbnail === "string" ? raw.thumbnail.trim() : "",
+        updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt.trim() : ""
+      };
+    }
+
+    function showWarnings(messages) {
+      if (messages.length === 0) {
+        warningNotice.classList.remove("show");
+        warningNotice.textContent = "";
+        return;
+      }
+      warningNotice.textContent = messages.join(" / ");
+      warningNotice.classList.add("show");
+    }
+
+    async function loadSitesSequentially() {
+      const loadedSites = [];
+      const warnings = [];
+
+      for (let i = 1; i <= MAX_SITE_INDEX; i += 1) {
+        const fileName = buildSiteFileName(i);
+        let response;
+
+        try {
+          response = await fetch(`./${fileName}`, { cache: "no-store" });
+        } catch (error) {
+          warnings.push(`${fileName} の取得に失敗しました（ローカルファイル直接起動では読み込めない場合があります）`);
+          console.warn(fileName, error);
+          break;
+        }
+
+        if (response.status === 404) {
+          break;
+        }
+
+        if (!response.ok) {
+          warnings.push(`${fileName} の読み込みに失敗しました（HTTP ${response.status}）`);
+          continue;
+        }
+
+        try {
+          const rawData = await response.json();
+          loadedSites.push(normalizeSiteData(rawData, fileName));
+        } catch (error) {
+          warnings.push(`${fileName} のJSON解析に失敗しました（カンマやダブルクォーテーションを確認してください）`);
+          console.warn(fileName, error);
+        }
+      }
+
+      sites = loadedSites;
+      showWarnings(warnings);
+      renderFilters();
+      renderSites();
+    }
+
     function getCategories() {
-      const unique = new Set(SITES.map((site) => site.category).filter(Boolean));
+      const unique = new Set(sites.map((site) => site.category).filter(Boolean));
       return ["すべて", ...unique];
     }
 
     function renderFilters() {
       filterGroup.innerHTML = "";
       const categories = getCategories();
+
+      if (!categories.includes(state.category)) {
+        state.category = "すべて";
+      }
 
       categories.forEach((category) => {
         const button = document.createElement("button");
@@ -404,7 +520,7 @@
     function getFilteredSites() {
       const normalizedQuery = state.query.trim().toLowerCase();
 
-      return SITES.filter((site) => {
+      return sites.filter((site) => {
         const matchesCategory = state.category === "すべて" || site.category === state.category;
         if (!matchesCategory) {
           return false;
@@ -417,7 +533,9 @@
         const searchable = [
           site.title,
           site.description,
+          site.url,
           site.category,
+          site.fileName,
           ...(site.tags || [])
         ]
           .join(" ")
@@ -461,6 +579,10 @@
         date.dateTime = site.updatedAt;
         date.textContent = `更新: ${site.updatedAt}`;
         meta.appendChild(date);
+      } else {
+        const fileLabel = document.createElement("span");
+        fileLabel.textContent = site.fileName;
+        meta.appendChild(fileLabel);
       }
 
       body.appendChild(meta);
@@ -525,7 +647,10 @@
       if (filtered.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = "条件に一致するサイトが見つかりませんでした。";
+        empty.textContent =
+          sites.length === 0
+            ? "site01.json などのサイト情報が見つかりませんでした。"
+            : "条件に一致するサイトが見つかりませんでした。";
         siteGrid.appendChild(empty);
         return;
       }
@@ -541,8 +666,7 @@
     });
 
     currentYear.textContent = String(new Date().getFullYear());
-    renderFilters();
-    renderSites();
+    loadSitesSequentially();
   </script>
 </body>
 </html>
